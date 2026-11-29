@@ -1,172 +1,109 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex">
-<title>KoboDesk Admin</title>
-<style>
-body{font:14px system-ui,sans-serif;margin:0;background:#f8fafc;color:#0f172a}
-header{background:#064e3b;color:#fff;padding:14px 18px;display:flex;justify-content:space-between;align-items:center}
-main{max-width:980px;margin:auto;padding:16px}
-button,input{font:inherit;padding:9px 12px;border-radius:9px;border:1px solid #cbd5e1;background:#fff}
-button{cursor:pointer;font-weight:600}
-.p{background:#047857;color:#fff;border:0}
-.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
-.tabs .on{background:#064e3b;color:#fff}
-.w{overflow-x:auto}
-table{width:100%;border-collapse:collapse;background:#fff;min-width:640px}
-th,td{padding:10px;text-align:left;border-bottom:1px solid #e2e8f0;vertical-align:top}
-th{font-size:12px;color:#64748b;text-transform:uppercase}
-.b{font-size:11px;padding:2px 8px;border-radius:99px;background:#d1fae5;color:#065f46}
-.r{background:#fee2e2;color:#991b1b}
-.y{background:#fef3c7;color:#92400e}
-td button{padding:5px 8px;font-size:12px;margin:2px}
-#login{max-width:340px;margin:80px auto;display:grid;gap:10px;padding:0 16px}
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KoboDesk - Super Admin Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax5/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
-<body>
-
-<form id="login">
-  <h2>KoboDesk Staff Login</h2>
-  <input name="phone" type="tel" placeholder="Staff Phone Number" autocomplete="username" required>
-  <input name="password" type="password" placeholder="Password" autocomplete="current-password" required>
-  <button class="p">Log in</button>
-  <div id="err" style="color:#e11d48"></div>
-</form>
-
-<div id="panel" hidden>
-  <header>
-    <b>KoboDesk Admin</b>
-    <button id="out">Log out</button>
-  </header>
-  <main>
-    <div class="tabs">
-      <button data-t="users" class="on">Users</button>
-      <button data-t="payments">Payments</button>
-      <button data-t="audit">Audit log</button>
-      <input id="q" placeholder="Search phone or shop" style="margin-left:auto">
+<body class="bg-gray-50 font-sans">
+    <!-- Login Section -->
+    <div id="login-container" class="min-h-screen flex items-center justify-center p-4">
+        <div class="bg-white p-8 rounded-xl shadow-md w-full max-w-md">
+            <h2 class="text-2xl font-bold mb-6 text-gray-800 text-center">Super Admin Login</h2>
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Email Address</label>
+                    <input type="email" id="email" required class="mt-1 block w-full px-3 py-2 border rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700">Password</label>
+                    <input type="password" id="password" required class="mt-1 block w-full px-3 py-2 border rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 transition">Login</button>
+            </form>
+            <div id="login-error" class="mt-4 text-red-500 text-sm text-center hidden"></div>
+        </div>
     </div>
-    <div class="w" id="view"></div>
-  </main>
-</div>
 
-<script>
-const $=s=>document.getElementById(s);
-const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const date=t=>t?new Date(t).toLocaleDateString("en-NG",{day:"numeric",month:"short",year:"numeric"}):"-";
-const ngn=k=>k?"₦"+(k/100).toLocaleString("en-NG"):"-";
+    <!-- Dashboard Section (Hidden by default) -->
+    <div id="dashboard-container" class="hidden min-h-screen flex flex-col">
+        <header class="bg-indigo-600 text-white p-4 flex justify-between items-center shadow">
+            <h1 class="text-xl font-bold">KoboDesk Super Admin Portal</h1>
+            <button onclick="logout()" class="bg-indigo-700 px-4 py-2 rounded text-sm hover:bg-indigo-800">Logout</button>
+        </header>
+        <main class="flex-1 p-6 max-w-7xl mx-auto w-full space-y-6">
+            <!-- Metrics Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-gray-500 text-sm">Total Shops</h3>
+                    <p class="text-3xl font-bold text-gray-800" id="metric-shops">0</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-gray-500 text-sm">Active Subscriptions</h3>
+                    <p class="text-3xl font-bold text-gray-800" id="metric-subs">0</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-gray-500 text-sm">Total Revenue</h3>
+                    <p class="text-3xl font-bold text-gray-800" id="metric-revenue">$0.00</p>
+                </div>
+                <div class="bg-white p-6 rounded-lg shadow">
+                    <h3 class="text-gray-500 text-sm">Active Admins</h3>
+                    <p class="text-3xl font-bold text-gray-800" id="metric-admins">1</p>
+                </div>
+            </div>
 
-let T = sessionStorage.getItem("at") || "", tab = "users";
+            <!-- Receipt Generator & Share Feature -->
+            <div class="bg-white p-6 rounded-lg shadow">
+                <h3 class="text-lg font-bold mb-4 text-gray-800">Generate Shareable Sales Receipt (PDF)</h3>
+                <button onclick="generatePDFReceipt()" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">Download & Share Receipt</button>
+            </div>
+        </main>
+    </div>
 
-async function api(p,b){
-  const headers = {"content-type": "application/json"};
-  if (T) headers.authorization = "Bearer " + T;
-  const r = await fetch("/api" + p, {
-    method: b ? "POST" : "GET",
-    headers,
-    body: b ? JSON.stringify(b) : undefined
-  });
-  const d = await r.json().catch(()=>({}));
-  if(!r.ok){
-    const e = new Error(d.error || `Request failed (${r.status})`);
-    e.status = r.status;
-    throw e;
-  }
-  return d;
-}
+    <script>
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const errorEl = document.getElementById('login-error');
 
-async function load(){
-  const v = $("view");
-  try {
-    if(tab==="users"){
-      const d = await api("/admin/users?q=" + encodeURIComponent($("q").value));
-      v.innerHTML = `<table><tr><th>Shop</th><th>Access</th><th>Joined</th><th>Status</th><th>Actions</th></tr>${d.users.map(u=>`<tr><td><b>${esc(u.shop)}</b><br>${esc(u.phone)}</td><td>Trial: ${date(u.trialEnds)}<br>Pass: ${date(u.paidUntil)}</td><td>${date(u.created)}</td><td>${u.suspended?'<span class="b r">Suspended</span>':u.active?'<span class="b">Active</span>':'<span class="b y">Expired</span>'}</td><td><button data-a="days" data-p="${esc(u.phone)}">± Pass days</button><button data-a="trial" data-p="${esc(u.phone)}">± Trial</button><button data-a="sus" data-p="${esc(u.phone)}" data-s="${u.suspended?0:1}">${u.suspended?"Unsuspend":"Suspend"}</button><button data-a="pw" data-p="${esc(u.phone)}">Reset password</button></td></tr>`).join("")}</table><p>${d.total} users · your role: ${esc(d.role)}</p>`;
-    }
-    if(tab==="payments"){
-      const d = await api("/admin/payments");
-      v.innerHTML = `<table><tr><th>Date</th><th>User</th><th>Plan</th><th>Amount</th><th>Reference</th><th></th></tr>${d.payments.map(p=>`<tr><td>${date(p.at)}</td><td>${esc(p.uid)}</td><td>${esc(p.plan)}</td><td>${ngn(p.kobo)}</td><td>${esc(p.reference)}</td><td>${p.refunded?'<span class="b r">Refunded</span>':`<button data-a="refund" data-p="${esc(p.reference)}">Refund</button>`}</td></tr>`).join("")}</table>`;
-    }
-    if(tab==="audit"){
-      const d = await api("/admin/audit");
-      v.innerHTML = `<table><tr><th>When</th><th>Staff</th><th>Action</th><th>Details</th></tr>${d.audit.map(a=>`<tr><td>${new Date(a.at).toLocaleString("en-NG")}</td><td>${esc(a.admin)}</td><td>${esc(a.action)}</td><td>${esc(JSON.stringify({phone:a.phone,days:a.days,reason:a.reason,reference:a.reference}))}</td></tr>`).join("")}</table>`;
-    }
-  } catch(e) {
-    if(e.status===401||e.status===403){sessionStorage.removeItem("at");location.reload();return}
-    v.textContent = e.message;
-  }
-}
+            try {
+                const res = await fetch('/.netlify/functions/admin/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    localStorage.setItem('adminToken', data.token);
+                    localStorage.setItem('adminRole', data.role);
+                    document.getElementById('login-container').classList.add('hidden');
+                    document.getElementById('dashboard-container').classList.remove('hidden');
+                } else {
+                    errorEl.textContent = data.message;
+                    errorEl.classList.remove('hidden');
+                }
+            } catch (err) {
+                errorEl.textContent = 'Connection error. Please try again.';
+                errorEl.classList.remove('hidden');
+            }
+        });
 
-function show(){ $("login").hidden = true; $("panel").hidden = false; load(); }
+        function logout() {
+            localStorage.clear();
+            location.reload();
+        }
 
-$("login").onsubmit = async e => {
-  e.preventDefault();
-  const f = Object.fromEntries(new FormData(e.target));
-  $("err").textContent = "";
-
-  const phone = String(f.phone || "").replace(/\s+/g, "").trim();
-  const password = String(f.password || "");
-
-  try {
-    const res = await fetch("/api/admin/login", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ phone, password })
-    });
-    const d = await res.json().catch(() => ({}));
-    if (!res.ok || !d.token) {
-      $("err").textContent = d.error || `Login failed (${res.status})`;
-      return;
-    }
-    T = d.token;
-    sessionStorage.setItem("at", T);
-    show();
-  } catch {
-    $("err").textContent = "Unable to reach login server";
-  }
-};
-
-$("out").onclick = () => { sessionStorage.removeItem("at"); location.reload(); };
-$("q").oninput = () => { clearTimeout($("q").t); $("q").t = setTimeout(load, 300); };
-
-document.querySelector(".tabs").onclick = e => {
-  const t = e.target.dataset.t;
-  if(!t) return;
-  tab = t;
-  document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on", b===e.target));
-  load();
-};
-
-document.addEventListener("click", async e => {
-  const b = e.target.closest("button[data-a]");
-  if(!b) return;
-  const {a, p, s} = b.dataset;
-  try {
-    if(a==="days"||a==="trial"){
-      const days = parseInt(prompt("Days to add (negative removes)","7"),10);
-      if(!days) return;
-      const reason = prompt("Reason (required)");
-      if(!reason) return;
-      await api("/admin/users/adjust",{phone:p,days,target:a==="trial"?"trial":"pass",reason});
-    }
-    if(a==="sus"){
-      if(!confirm("Confirm?")) return;
-      await api("/admin/users/suspend",{phone:p,suspended:s==="1"});
-    }
-    if(a==="pw"){
-      const password = prompt("New temporary password (min 6 characters)");
-      if(!password) return;
-      await api("/admin/users/password",{phone:p,password});
-    }
-    if(a==="refund"){
-      if(!confirm("Refund this payment via Paystack? The pass days will be removed.")) return;
-      await api("/admin/payments/refund",{reference:p});
-    }
-    load();
-  } catch(x) { alert(x.message); }
-});
-
-if(T) show();
-</script>
+        function generatePDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.text("KoboDesk Sales Receipt", 20, 20);
+            doc.text("Date: " + new Date().toLocaleDateString(), 20, 30);
+            doc.text("Status: Paid / Subscribed", 20, 40);
+            doc.save("KoboDesk-Receipt.pdf");
+        }
+    </script>
 </body>
 </html>
