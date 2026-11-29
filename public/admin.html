@@ -5,17 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>KoboDesk - Super Admin Dashboard</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax5/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body class="bg-gray-50 font-sans">
     <!-- Login Section -->
     <div id="login-container" class="min-h-screen flex items-center justify-center p-4">
         <div class="bg-white p-8 rounded-xl shadow-md w-full max-w-md">
-            <h2 class="text-2xl font-bold mb-6 text-gray-800 text-center">Super Admin Login</h2>
+            <h2 class="text-2xl font-bold mb-2 text-gray-800 text-center">Super Admin Login</h2>
+            <p class="text-xs text-gray-500 text-center mb-6">Default: Use credentials from your .env file</p>
+            
             <form id="login-form" class="space-y-4">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700">Email Address</label>
-                    <input type="email" id="email" required class="mt-1 block w-full px-3 py-2 border rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
+                    <label class="block text-sm font-medium text-gray-700">Phone Number</label>
+                    <input type="tel" id="phone" placeholder="08012345678" required class="mt-1 block w-full px-3 py-2 border rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-gray-700">Password</label>
@@ -27,37 +28,16 @@
         </div>
     </div>
 
-    <!-- Dashboard Section (Hidden by default) -->
+    <!-- Dashboard Container (Hidden until logged in) -->
     <div id="dashboard-container" class="hidden min-h-screen flex flex-col">
         <header class="bg-indigo-600 text-white p-4 flex justify-between items-center shadow">
             <h1 class="text-xl font-bold">KoboDesk Super Admin Portal</h1>
             <button onclick="logout()" class="bg-indigo-700 px-4 py-2 rounded text-sm hover:bg-indigo-800">Logout</button>
         </header>
-        <main class="flex-1 p-6 max-w-7xl mx-auto w-full space-y-6">
-            <!-- Metrics Grid -->
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
-                <div class="bg-white p-6 rounded-lg shadow">
-                    <h3 class="text-gray-500 text-sm">Total Shops</h3>
-                    <p class="text-3xl font-bold text-gray-800" id="metric-shops">0</p>
-                </div>
-                <div class="bg-white p-6 rounded-lg shadow">
-                    <h3 class="text-gray-500 text-sm">Active Subscriptions</h3>
-                    <p class="text-3xl font-bold text-gray-800" id="metric-subs">0</p>
-                </div>
-                <div class="bg-white p-6 rounded-lg shadow">
-                    <h3 class="text-gray-500 text-sm">Total Revenue</h3>
-                    <p class="text-3xl font-bold text-gray-800" id="metric-revenue">$0.00</p>
-                </div>
-                <div class="bg-white p-6 rounded-lg shadow">
-                    <h3 class="text-gray-500 text-sm">Active Admins</h3>
-                    <p class="text-3xl font-bold text-gray-800" id="metric-admins">1</p>
-                </div>
-            </div>
-
-            <!-- Receipt Generator & Share Feature -->
+        <main class="flex-1 p-6 max-w-7xl mx-auto w-full">
             <div class="bg-white p-6 rounded-lg shadow">
-                <h3 class="text-lg font-bold mb-4 text-gray-800">Generate Shareable Sales Receipt (PDF)</h3>
-                <button onclick="generatePDFReceipt()" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">Download & Share Receipt</button>
+                <h3 class="text-lg font-bold text-gray-800">Welcome Super Admin</h3>
+                <p class="text-gray-600 mt-2">Logged in successfully using your phone number credentials.</p>
             </div>
         </main>
     </div>
@@ -65,7 +45,7 @@
     <script>
         document.getElementById('login-form').addEventListener('submit', async (e) => {
             e.preventDefault();
-            const email = document.getElementById('email').value;
+            const phone = document.getElementById('phone').value;
             const password = document.getElementById('password').value;
             const errorEl = document.getElementById('login-error');
 
@@ -73,7 +53,7 @@
                 const res = await fetch('/.netlify/functions/admin/login', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email, password })
+                    body: JSON.stringify({ phone, password })
                 });
                 const data = await res.json();
                 if (data.success) {
@@ -94,15 +74,6 @@
         function logout() {
             localStorage.clear();
             location.reload();
-        }
-
-        function generatePDF() {
-            const { jsPDF } = window.jspdf;
-            const doc = new jsPDF();
-            doc.text("KoboDesk Sales Receipt", 20, 20);
-            doc.text("Date: " + new Date().toLocaleDateString(), 20, 30);
-            doc.text("Status: Paid / Subscribed", 20, 40);
-            doc.save("KoboDesk-Receipt.pdf");
         }
     </script>
 </body>
