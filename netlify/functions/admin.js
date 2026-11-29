@@ -1,11 +1,20 @@
 // netlify/functions/admin.js
 import crypto from 'crypto';
 
-// In-memory or database mock for demonstration
+// Load Super Admin credentials from environment variables with safe defaults
+const SUPER_ADMIN_PHONE = process.env.SUPER_ADMIN_PHONE || '08012345678';
+const SUPER_ADMIN_PASSWORD = process.env.SUPER_ADMIN_PASSWORD || 'SuperSecret123';
+
+// In-memory or database mock with initial Super Admin using phone number
 let admins = [
-  { id: '1', email: 'superadmin@kobodesk.com', passwordHash: crypto.createHash('sha256').update('SuperSecret123').digest('hex'), role: 'super_admin' }
+  { 
+    id: '1', 
+    phone: SUPER_ADMIN_PHONE, 
+    passwordHash: crypto.createHash('sha256').update(SUPER_ADMIN_PASSWORD).digest('hex'), 
+    role: 'super_admin' 
+  }
 ];
-let otps = {}; // Store temporary OTPs
+let otps = {};
 
 export async function handler(event, context) {
   const headers = {
@@ -23,67 +32,69 @@ export async function handler(event, context) {
     const path = event.path.replace('/.netlify/functions/admin', '');
     const body = event.body ? JSON.parse(event.body) : {};
 
-    // --- ADMIN LOGIN FIX ---
+    // --- PHONE & PASSWORD ADMIN LOGIN ---
     if (path === '/login' && event.httpMethod === 'POST') {
-      const { email, password } = body;
+      const { phone, password } = body;
       const hashedPassword = crypto.createHash('sha256').update(password).digest('hex');
       
-      const admin = admins.find(a => a.email === email && a.passwordHash === hashedPassword);
+      const admin = admins.find(a => a.phone === phone && a.passwordHash === hashedPassword);
       if (!admin) {
-        return { statusCode: 401, headers, body: JSON.stringify({ success: false, message: 'Invalid email or password' }) };
+        return { statusCode: 401, headers, body: JSON.stringify({ success: false, message: 'Invalid phone number or password' }) };
       }
 
       const token = crypto.randomBytes(32).toString('hex');
       return {
         statusCode: 200,
         headers,
-        body: JSON.stringify({ success: true, token, role: admin.role, email: admin.email })
+        body: JSON.stringify({ success: true, token, role: admin.role, phone: admin.phone })
       };
     }
 
-    // --- OTP PASSWORD RESET ---
+    // --- OTP PASSWORD RESET VIA PHONE ---
     if (path === '/otp/request' && event.httpMethod === 'POST') {
-      const { email } = body;
-      const admin = admins.find(a => a.email === email);
-      if (!admin) return { statusCode: 404, headers, body: JSON.stringify({ message: 'Admin not found' }) };
+      const { phone } = body;
+      const admin = admins.find(a => a.phone === phone);
+      if (!admin) return { statusCode: 404, headers, body: JSON.stringify({ message: 'Admin not found with this phone number' }) };
 
       const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
-      otps[email] = { code: otpCode, expires: Date.now() + 15 * 60 * 1000 }; // 15 mins expiry
+      otps[phone] = { code: otpCode, expires: Date.now() + 15 * 60 * 1000 };
 
-      // Send OTP via email/SMS service here
-      return { statusCode: 200, headers, body: JSON.stringify({ success: true, message: 'OTP sent to registered email' }) };
+      // Integration point for WhatsApp/SMS gateway (e.g., Twilio)
+      console.log(`[OTP] Send code ${otpCode} to phone ${phone}`);
+
+      return { statusCode: 200, headers, body: JSON.stringify({ success: true, message: 'OTP sent to phone number' }) };
     }
 
     if (path === '/otp/verify-reset' && event.httpMethod === 'POST') {
-      const { email, otp, newPassword } = body;
-      if (!otps[email] || otps[email].code !== otp || otps[email].expires < Date.now()) {
+      const { phone, otp, newPassword } = body;
+      if (!otps[phone] || otps[phone].code !== otp || otps[phone].expires < Date.now()) {
         return { statusCode: 400, headers, body: JSON.stringify({ success: false, message: 'Invalid or expired OTP' }) };
       }
 
-      const admin = admins.find(a => a.email === email);
+      const admin = admins.find(a => a.phone === phone);
       if (admin) {
         admin.passwordHash = crypto.createHash('sha256').update(newPassword).digest('hex');
-        delete otps[email];
+        delete otps[phone];
       }
 
       return { statusCode: 200, headers, body: JSON.stringify({ success: true, message: 'Password reset successfully' }) };
     }
 
-    // --- CREATE & DELETE ADMINS (Super Admin Safeguards) ---
+    // --- CREATE & DELETE ADMINS (Super Admin Protected) ---
     if (path === '/manage-admins' && event.httpMethod === 'POST') {
-      const { requesterRole, newAdminEmail, newAdminPassword, newAdminRole } = body;
+      const { requesterRole, newAdminPhone, newAdminPassword, newAdminRole } = body;
       
       if (requesterRole !== 'super_admin') {
         return { statusCode: 403, headers, body: JSON.stringify({ success: false, message: 'Unauthorized: Only Super Admin can create admins' }) };
       }
 
-      if (admins.some(a => a.email === newAdminEmail)) {
-        return { statusCode: 400, headers, body: JSON.stringify({ success: false, message: 'Admin already exists' }) };
+      if (admins.some(a => a.phone === newAdminPhone)) {
+        return { statusCode: 400, headers, body: JSON.stringify({ success: false, message: 'Admin already exists with this phone number' }) };
       }
 
       const newAdmin = {
         id: Date.now().toString(),
-        email: newAdminEmail,
+        phone: newAdminPhone,
         passwordHash: crypto.createHash('sha256').update(newAdminPassword).digest('hex'),
         role: newAdminRole || 'admin'
       };
@@ -112,4 +123,4 @@ export async function handler(event, context) {
   } catch (error) {
     return { statusCode: 500, headers, body: JSON.stringify({ error: error.message }) };
   }
-        }
+    }
